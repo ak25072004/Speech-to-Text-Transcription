@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Speech-to-Text Transcription</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <main class="container">
+    <section class="panel">
+      <div class="header">
+        <h1>Speech-to-Text Transcription</h1>
+        <p>Upload an audio recording and convert it into text.</p>
+      </div>
+
+      <form id="uploadForm">
+        <label class="uploadBox">
+          <input type="file" id="audioFile" name="audio" accept=".wav,.mp3,.m4a,.flac,.ogg" required />
+          <span>Choose audio file</span>
+          <small>Supported: WAV, MP3, M4A, FLAC, OGG</small>
+        </label>
+
+        <button type="submit" id="submitButton">Transcribe Audio</button>
+      </form>
+
+      <div id="status" class="status"></div>
+
+      <section class="result">
+        <h2>Transcription</h2>
+        <textarea id="transcription" readonly placeholder="Your transcribed text will appear here..."></textarea>
+        <button id="copyButton" type="button">Copy Text</button>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("uploadForm");
+    const statusBox = document.getElementById("status");
+    const transcriptionBox = document.getElementById("transcription");
+    const submitButton = document.getElementById("submitButton");
+    const copyButton = document.getElementById("copyButton");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const fileInput = document.getElementById("audioFile");
+      const file = fileInput.files[0];
+
+      if (!file) {
+        statusBox.textContent = "Please select an audio file.";
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("audio", file);
+
+      statusBox.textContent = "Transcribing audio...";
+      transcriptionBox.value = "";
+      submitButton.disabled = true;
+
+      try {
+        const response = await fetch("/transcribe", {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Transcription failed.");
+        }
+
+        transcriptionBox.value = data.transcription;
+        statusBox.textContent = `Finished: ${data.filename}`;
+      } catch (error) {
+        statusBox.textContent = error.message;
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+
+    copyButton.addEventListener("click", async () => {
+      if (!transcriptionBox.value.trim()) return;
+
+      await navigator.clipboard.writeText(transcriptionBox.value);
+      statusBox.textContent = "Transcription copied.";
+    });
+  </script>
+</body>
+</html>
